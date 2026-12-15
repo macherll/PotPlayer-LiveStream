@@ -1,0 +1,9 @@
+# Personal configuration (cookies, tokens, favorites)
+config.json
+
+# Logs
+server.log
+*.log
+
+# Dependencies
+node_modules/

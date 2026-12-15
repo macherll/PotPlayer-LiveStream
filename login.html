@@ -1,0 +1,976 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>PotPlayer LiveStream 控制台</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --card2: #1c222d;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --primary: #58a6ff;
+    --primary-bg: #1f6feb;
+    --green: #3fb950;
+    --red: #f85149;
+    --amber: #d29922;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px 48px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  header h1 { font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .badge {
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #1f6feb33;
+    color: var(--primary);
+    border: 1px solid #1f6feb66;
+    font-weight: 600;
+  }
+  .status-pill {
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .tab {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all .15s;
+  }
+  .tab:hover { color: var(--text); background: var(--card); }
+  .tab.active {
+    color: #fff;
+    background: var(--primary-bg);
+    border-color: var(--primary);
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .box h2 { font-size: 16px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  input[type="text"], textarea {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 9px 12px;
+    font-size: 13px;
+    outline: none;
+  }
+  input[type="text"]:focus, textarea:focus { border-color: var(--primary); }
+  .grow { flex: 1; min-width: 220px; }
+  .btn {
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--card2);
+    color: var(--text);
+    transition: opacity .15s, border-color .15s;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--primary); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-primary { background: var(--primary-bg); border-color: var(--primary-bg); color: #fff; }
+  .btn-green { background: #238636; border-color: #2ea043; color: #fff; }
+  .btn-danger { background: #da363322; border-color: #f8514966; color: var(--red); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .result-card {
+    margin-top: 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    display: none;
+  }
+  .result-card.show { display: block; }
+  .meta-head { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+  .cover {
+    width: 144px;
+    height: 81px;
+    object-fit: cover;
+    border-radius: 8px;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .meta-info { flex: 1; min-width: 200px; }
+  .meta-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .meta-sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .q-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .q-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    flex-wrap: wrap;
+  }
+  .q-name { font-size: 13px; font-weight: 600; }
+  .q-url { font-size: 11px; color: var(--muted); font-family: Consolas, monospace; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fav-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .fav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    flex-wrap: wrap;
+  }
+  .fav-item.live { border-color: #2ea04366; }
+  .fav-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 220px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #484f58; flex-shrink: 0; }
+  .dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .plat-tag {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    color: var(--primary);
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .fav-title { font-size: 14px; font-weight: 600; }
+  .fav-url { font-size: 12px; color: var(--muted); word-break: break-all; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 14px;
+  }
+  .p-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .p-card.ok { border-color: #2ea04388; }
+  .p-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .p-name { font-size: 15px; font-weight: 700; }
+  .p-hint { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .tag-ok { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #23863633; color: var(--green); }
+  .tag-no { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #30363d88; color: var(--muted); }
+  .p-card textarea { width: 100%; min-height: 58px; resize: vertical; font-family: Consolas, monospace; font-size: 12px; }
+  .form-row { margin-bottom: 14px; }
+  .form-row label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .form-row input[type="text"] { width: 100%; }
+  .switch-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 14px; }
+  .msg { margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .msg.err { color: var(--red); }
+  .msg.ok { color: var(--green); }
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #238636;
+    color: #fff;
+    padding: 10px 22px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    display: none;
+    z-index: 999;
+    box-shadow: 0 6px 24px rgba(0,0,0,.45);
+  }
+  .toast.show { display: block; }
+  .toast.err { background: #da3633; }
+  .modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.72);
+    z-index: 500;
+    justify-content: center;
+    align-items: center;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    text-align: center;
+    width: 320px;
+    max-width: 92%;
+  }
+  .modal img { background: #fff; padding: 8px; border-radius: 10px; margin: 14px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>PotPlayer LiveStream <span class="badge" id="verBadge">v3.0</span></h1>
+    <div class="status-pill" id="srvStatus">正在连接本地服务...</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('play', this)">⚡ 直播解析与播放</button>
+    <button class="tab" onclick="switchTab('fav', this)">⭐ 我的收藏</button>
+    <button class="tab" onclick="switchTab('cookie', this)">🔑 账号与 Cookie</button>
+    <button class="tab" onclick="switchTab('settings', this)">⚙️ 代理与设置</button>
+  </div>
+
+  <!-- Tab 1: Parse & Play -->
+  <div class="panel active" id="tab-play">
+    <div class="box">
+      <h2>直播间 / 视频解析</h2>
+      <p class="sub">支持 B站直播/视频、斗鱼、虎牙、抖音直播、Twitch、AcFun直播/视频，以及快手、YY、网易CC、花椒。也可直接按 Ctrl+U 粘贴到 PotPlayer 中播放。</p>
+      <div class="row">
+        <input class="grow" type="text" id="detectUrl" placeholder="粘贴直播间链接，例如 https://www.douyu.com/6979222 或 https://www.twitch.tv/shroud">
+        <button class="btn btn-primary" id="btnDetect" onclick="doDetect()">解析画质</button>
+        <button class="btn btn-green" onclick="openRawInPot()">直接 PotPlayer 打开</button>
+      </div>
+      <div class="msg" id="detectMsg"></div>
+
+      <div class="result-card" id="detectResult">
+        <div class="meta-head">
+          <img class="cover" id="resCover" src="" alt="" style="display:none">
+          <div class="meta-info">
+            <div class="meta-title" id="resTitle"></div>
+            <div class="meta-sub" id="resSub"></div>
+            <div class="row">
+              <button class="btn btn-green btn-sm" onclick="openInPot(currentDetect.pageUrl)">▶ 用 PotPlayer 播放（支持切换画质）</button>
+              <button class="btn btn-sm" onclick="addDetectedToFav()">⭐ 收藏该直播间</button>
+            </div>
+          </div>
+        </div>
+        <div class="q-list" id="qList"></div>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>通用 M3U8 / 视频流代理播放</h2>
+      <p class="sub">粘贴任意站点抓到的 .m3u8 / .mp4 / .flv 链接（例如从浏览器 F12、IDM 或本项目 Chrome/Edge 扩展复制的地址），支持自动注入 Referer、解析多清晰度并走本地代理拉起 PotPlayer。</p>
+      <div class="row" style="margin-bottom:8px">
+        <input class="grow" type="text" id="m3u8Url" placeholder="粘贴 .m3u8 / .mp4 / .flv 地址，例如 https://.../playlist.m3u8">
+      </div>
+      <div class="row" style="align-items:center;margin-bottom:8px">
+        <input class="grow" type="text" id="m3u8Ref" placeholder="Referer（可选，例如 https://missav.ws/）">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;white-space:nowrap">
+          <input type="checkbox" id="m3u8Proxy" checked>
+          <span>走本地代理</span>
+        </label>
+        <button class="btn btn-primary" id="btnInspectM3u8" onclick="inspectManualMedia()">解析画质</button>
+        <button class="btn btn-green" onclick="playManualMedia(true)">▶ PotPlayer 播放</button>
+        <button class="btn" onclick="playManualMedia(false)">复制代理地址</button>
+      </div>
+      <div class="msg" id="m3u8Msg"></div>
+      <div class="q-list" id="m3u8Qualities"></div>
+    </div>
+  </div>
+
+  <!-- Tab 2: Favorites -->
+  <div class="panel" id="tab-fav">
+    <div class="box">
+      <h2>
+        <span>📺 B站关注 · 正在直播 <span id="biliFollowCount" style="font-size:13px;color:var(--green);font-weight:500"></span></span>
+        <button class="btn btn-sm" id="btnRefreshBiliFollow" onclick="loadBiliFollowing(true)">🔄 刷新 B站关注</button>
+      </h2>
+      <p class="sub">使用当前已登录的 B站 Cookie 自动同步关注开播列表，也会直接出现在 PotPlayer「网址列表 → LiveStream 收藏直播间 → B站关注 (正在直播)」。</p>
+      <div class="fav-list" id="biliFollowList"></div>
+    </div>
+    <div class="box">
+      <h2>
+        <span>收藏直播间列表</span>
+        <button class="btn btn-sm" id="btnRefreshFav" onclick="loadFavorites(true)">🔄 刷新开播状态</button>
+      </h2>
+      <p class="sub">收藏后自动同步到 PotPlayer「网址列表 → LiveStream 收藏直播间」，在播放器里就能看到谁正在直播。</p>
+      <div class="row">
+        <input class="grow" type="text" id="favUrl" placeholder="直播间链接，例如 https://www.huya.com/707">
+        <input type="text" id="favName" placeholder="备注名称（可选，留空自动抓取）" style="width:220px">
+        <button class="btn btn-primary" onclick="addFavorite()">添加收藏</button>
+      </div>
+      <div class="fav-list" id="favList"></div>
+    </div>
+  </div>
+
+  <!-- Tab 3: Cookies -->
+  <div class="panel" id="tab-cookie">
+    <div class="box">
+      <h2>主力平台 Cookie 管理</h2>
+      <p class="sub">这 6 个平台在游客状态下均已可直接看直播；填写 Cookie 可解锁更高画质（如 B站原画）或免验证。</p>
+      <div class="grid" id="coreGrid"></div>
+    </div>
+    <div class="box">
+      <h2>其他平台</h2>
+      <div class="grid" id="otherGrid"></div>
+    </div>
+  </div>
+
+  <!-- Tab 4: Settings -->
+  <div class="panel" id="tab-settings">
+    <div class="box">
+      <h2>代理与播放器配置</h2>
+      <div class="switch-row">
+        <input type="checkbox" id="setProxyEnabled">
+        <label for="setProxyEnabled" style="cursor:pointer">启用本地代理（Twitch 等海外平台会自动走本地服务反代，PotPlayer 无需单独配代理）</label>
+      </div>
+      <div class="form-row">
+        <label>HTTP 代理地址</label>
+        <input type="text" id="setProxy" placeholder="http://127.0.0.1:10808">
+      </div>
+      <div class="form-row">
+        <label>走代理的域名（逗号分隔）</label>
+        <input type="text" id="setProxyDomains" placeholder="twitch.tv, ttvnw.net, jtvnw.net">
+      </div>
+      <div class="form-row">
+        <label>PotPlayer 可执行文件路径（用于网页一键拉起播放）</label>
+        <input type="text" id="setPotPath" placeholder="C:\Program Files\DAUM\PotPlayer\PotPlayerMini64.exe">
+      </div>
+      <div class="row">
+        <button class="btn btn-primary" onclick="saveSettings()">保存设置</button>
+      </div>
+      <div class="msg" id="settingsMsg"></div>
+    </div>
+    <div class="box">
+      <h2>平台模块热重载</h2>
+      <p class="sub">修改 platforms/*.js 后可直接点击重载，无需重启服务。</p>
+      <div class="row" id="reloadBtns"></div>
+    </div>
+  </div>
+</div>
+
+<!-- QR Modal -->
+<div class="modal-bg" id="qrModal">
+  <div class="modal">
+    <h3 id="qrTitle">B站手机 App 扫码登录</h3>
+    <img id="qrImg" src="" width="200" height="200" alt="QR">
+    <div class="msg" id="qrStatus">正在生成二维码...</div>
+    <div class="row" style="margin-top:16px;justify-content:center">
+      <button class="btn btn-sm" id="btnSwitchQrMode" onclick="toggleQrMode()">切换 TV 端扫码</button>
+      <button class="btn btn-sm" onclick="closeQR()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CORE_PLATFORMS = [
+  { k: "bilibili", n: "B站 (Bilibili)", qr: true, hint: "建议扫码登录以解锁原画/蓝光画质" },
+  { k: "douyu", n: "斗鱼 (Douyu)", hint: "游客可看原画，Cookie 可选" },
+  { k: "huya", n: "虎牙 (Huya)", hint: "游客可看蓝光/原画，Cookie 可选" },
+  { k: "douyin", n: "抖音 (Douyin)", hint: "已自动获取 ttwid，遇风控时可粘贴浏览器 Cookie" },
+  { k: "twitch", n: "Twitch", hint: "走本地代理播放，可选填 auth-token 去广告/看订阅源" },
+  { k: "acfun", n: "AcFun", hint: "支持直播与 /v/ac 点播代理，Cookie 可选" }
+];
+const OTHER_PLATFORMS = [
+  { k: "kuaishou", n: "快手 (Kuaishou)", hint: "部分房间需要浏览器 Cookie" },
+  { k: "yy", n: "YY 直播", hint: "Cookie 可选" },
+  { k: "cc", n: "网易 CC", hint: "Cookie 可选" },
+  { k: "huajiao", n: "花椒直播", hint: "Cookie 可选" }
+];
+
+let currentDetect = null;
+let qrTimer = null;
+let currentQrMode = "tv";
+
+function toast(msg, isErr) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "toast show" + (isErr ? " err" : "");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.className = "toast"; }, 2600);
+}
+
+function escHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("tab-" + id).classList.add("active");
+  if (id === "fav") {
+    loadBiliFollowing(false);
+    loadFavorites(false);
+  }
+}
+
+async function init() {
+  try {
+    const [status, cfg] = await Promise.all([
+      fetch("/api/status").then((r) => r.json()),
+      fetch("/api/config").then((r) => r.json())
+    ]);
+    document.getElementById("verBadge").textContent = "v" + (status.version || "3.0.0");
+    document.getElementById("srvStatus").textContent =
+      `服务运行中 · 代理: ${status.proxy || "未开启"} · 收藏: ${status.favoritesCount || 0}`;
+    renderCookieGrid("coreGrid", CORE_PLATFORMS, cfg);
+    renderCookieGrid("otherGrid", OTHER_PLATFORMS, cfg);
+    fillSettings(cfg.settings || {});
+    renderReloadButtons(status.platforms || []);
+  } catch (e) {
+    document.getElementById("srvStatus").textContent = "无法连接本地服务";
+  }
+}
+
+function renderCookieGrid(elId, list, cfg) {
+  const container = document.getElementById(elId);
+  container.innerHTML = list.map((p) => {
+    const ck = (cfg[p.k] && cfg[p.k].cookie) || "";
+    const has = Boolean(ck);
+    return `
+      <div class="p-card ${has ? "ok" : ""}" id="card_${p.k}">
+        <div class="p-head">
+          <span class="p-name">${escHtml(p.n)}</span>
+          <span class="${has ? "tag-ok" : "tag-no"}" id="tag_${p.k}">${has ? "已配置" : "游客模式"}</span>
+        </div>
+        <div class="p-hint">${escHtml(p.hint)}</div>
+        <textarea id="ck_${p.k}" placeholder="粘贴 Cookie（可选）">${escHtml(ck)}</textarea>
+        <div class="row" style="margin-top:8px">
+          ${p.qr ? `<button class="btn btn-green btn-sm" onclick="startBiliQR()">扫码登录</button>` : ""}
+          <button class="btn btn-primary btn-sm" onclick="saveCookie('${p.k}')">保存</button>
+          <button class="btn btn-sm" onclick="clearCookie('${p.k}')">清空</button>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+async function saveCookie(plat) {
+  const val = document.getElementById("ck_" + plat).value.trim();
+  const r = await fetch("/api/cookie/" + plat, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain" },
+    body: val
+  }).then((x) => x.json());
+  if (r.ok) {
+    const ok = Boolean(val);
+    document.getElementById("card_" + plat).className = "p-card" + (ok ? " ok" : "");
+    const tag = document.getElementById("tag_" + plat);
+    tag.className = ok ? "tag-ok" : "tag-no";
+    tag.textContent = ok ? "已配置" : "游客模式";
+    toast(ok ? "Cookie 已保存" : "已清空为游客模式");
+  } else {
+    toast("保存失败: " + (r.error || ""), true);
+  }
+}
+
+function clearCookie(plat) {
+  document.getElementById("ck_" + plat).value = "";
+  saveCookie(plat);
+}
+
+// Bilibili QR login
+async function startBiliQR(mode) {
+  currentQrMode = mode || "tv";
+  clearInterval(qrTimer);
+  const modal = document.getElementById("qrModal");
+  const img = document.getElementById("qrImg");
+  const st = document.getElementById("qrStatus");
+  const title = document.getElementById("qrTitle");
+  const switchBtn = document.getElementById("btnSwitchQrMode");
+  title.textContent = currentQrMode === "tv" ? "B站扫码登录（TV 端通道）" : "B站扫码登录（Web 端通道）";
+  switchBtn.textContent = currentQrMode === "tv" ? "切换 Web 端扫码" : "切换 TV 端扫码（备用）";
+  img.src = "";
+  st.textContent = "正在生成二维码...";
+  st.className = "msg";
+  modal.classList.add("show");
+
+  try {
+    const d = await fetch("/api/qr/bilibili?mode=" + encodeURIComponent(currentQrMode)).then((r) => r.json());
+    if (d.error) {
+      st.textContent = "生成失败: " + d.error;
+      st.className = "msg err";
+      return;
+    }
+    img.src = d.qrcode_image;
+    st.textContent = "请打开 B站手机 App 扫码确认";
+    pollBiliQR(d.qrcode_key, currentQrMode);
+  } catch (e) {
+    st.textContent = "请求失败: " + e.message;
+    st.className = "msg err";
+  }
+}
+
+function toggleQrMode() {
+  startBiliQR(currentQrMode === "web" ? "tv" : "web");
+}
+
+function pollBiliQR(key, mode) {
+  clearInterval(qrTimer);
+  let tries = 0;
+  const st = document.getElementById("qrStatus");
+  qrTimer = setInterval(async () => {
+    tries++;
+    if (tries > 60) {
+      clearInterval(qrTimer);
+      st.textContent = "二维码已过期，请关闭重试";
+      st.className = "msg err";
+      return;
+    }
+    try {
+      const d = await fetch(
+        "/api/qr/bilibili/poll?mode=" + encodeURIComponent(mode) + "&key=" + encodeURIComponent(key)
+      ).then((r) => r.json());
+      if (d.code === 0 && d.cookie) {
+        clearInterval(qrTimer);
+        st.textContent = "登录成功！Cookie 已自动保存";
+        st.className = "msg ok";
+        document.getElementById("ck_bilibili").value = d.cookie;
+        document.getElementById("card_bilibili").className = "p-card ok";
+        const tag = document.getElementById("tag_bilibili");
+        tag.className = "tag-ok";
+        tag.textContent = "已配置";
+        toast("B站扫码登录成功");
+      } else if (d.code === 86090) {
+        st.textContent = "已扫码，请在手机上点击确认登录";
+      } else if (d.code === 86038) {
+        clearInterval(qrTimer);
+        st.textContent = "二维码已失效，请重新打开";
+        st.className = "msg err";
+      }
+    } catch (_) {}
+  }, 2500);
+}
+
+function closeQR() {
+  clearInterval(qrTimer);
+  document.getElementById("qrModal").classList.remove("show");
+}
+
+// Detect & play
+async function doDetect() {
+  const url = document.getElementById("detectUrl").value.trim();
+  if (!url) return toast("请输入直播间或视频链接", true);
+  const btn = document.getElementById("btnDetect");
+  const msg = document.getElementById("detectMsg");
+  const card = document.getElementById("detectResult");
+  btn.disabled = true;
+  msg.className = "msg";
+  msg.textContent = "正在解析直播流与清晰度，请稍候...";
+  card.classList.remove("show");
+
+  try {
+    const r = await fetch("/api/detect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url })
+    });
+    const d = await r.json();
+    if (!r.ok || !d.url) {
+      msg.className = "msg err";
+      msg.textContent = "解析失败: " + (d.error || "未知错误");
+      return;
+    }
+    currentDetect = Object.assign({ pageUrl: url }, d);
+    msg.className = "msg ok";
+    msg.textContent = `解析成功（共 ${(d.qualities && d.qualities.length) || 1} 档画质/线路）`;
+
+    const cover = document.getElementById("resCover");
+    if (d.cover) {
+      cover.src = d.cover;
+      cover.style.display = "block";
+    } else {
+      cover.style.display = "none";
+    }
+    document.getElementById("resTitle").textContent = d.title || url;
+    document.getElementById("resSub").textContent = [
+      d.platform ? `平台: ${d.platform}` : "",
+      d.author ? `主播: ${d.author}` : "",
+      d.area ? `分区: ${d.area}` : "",
+      d.roomId ? `房间号: ${d.roomId}` : ""
+    ].filter(Boolean).join(" · ");
+
+    const qs = (d.qualities && d.qualities.length > 0)
+      ? d.qualities
+      : [{ label: "默认画质", detail: "默认流", url: d.url }];
+
+    document.getElementById("qList").innerHTML = qs.map((q, i) => `
+      <div class="q-item">
+        <div>
+          <div class="q-name">${escHtml(q.detail || q.label)}</div>
+          <div class="q-url" title="${escHtml(q.url)}">${escHtml(q.url)}</div>
+        </div>
+        <div class="row">
+          <button class="btn btn-green btn-sm" onclick="openQualityInPot(${i})">▶ 播放此画质</button>
+          <button class="btn btn-sm" onclick="copyQuality(${i})">复制地址</button>
+        </div>
+      </div>`).join("");
+    card.classList.add("show");
+  } catch (e) {
+    msg.className = "msg err";
+    msg.textContent = "请求异常: " + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function openRawInPot() {
+  const url = document.getElementById("detectUrl").value.trim();
+  if (!url) return toast("请输入链接", true);
+  openInPot(url);
+}
+
+function openQualityInPot(idx) {
+  if (!currentDetect) return;
+  const qs = currentDetect.qualities || [{ url: currentDetect.url }];
+  const item = qs[idx];
+  if (item && item.url) openInPot(item.url);
+}
+
+function copyQuality(idx) {
+  if (!currentDetect) return;
+  const qs = currentDetect.qualities || [{ url: currentDetect.url }];
+  const item = qs[idx];
+  if (item && item.url) {
+    navigator.clipboard.writeText(item.url).then(() => toast("已复制流地址")).catch(() => toast("复制失败", true));
+  }
+}
+
+async function openInPot(targetUrl) {
+  try {
+    const r = await fetch("/api/open-potplayer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: targetUrl })
+    });
+    const d = await r.json();
+    if (r.ok && d.ok) toast("已拉起 PotPlayer 播放");
+    else toast(d.error || "启动 PotPlayer 失败", true);
+  } catch (e) {
+    toast("调用失败: " + e.message, true);
+  }
+}
+
+async function playManualMedia(launchPot) {
+  const url = document.getElementById("m3u8Url").value.trim();
+  const referer = document.getElementById("m3u8Ref").value.trim();
+  const proxy = document.getElementById("m3u8Proxy").checked;
+  const msg = document.getElementById("m3u8Msg");
+  if (!url) return toast("请输入媒体流地址", true);
+  msg.className = "msg";
+  msg.textContent = launchPot ? "正在生成本地代理并拉起 PotPlayer..." : "正在生成本地代理地址...";
+  try {
+    const r = await fetch("/api/play-media", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, referer, proxy, openPotPlayer: launchPot })
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) {
+      msg.className = "msg err";
+      msg.textContent = "失败: " + (d.error || "未知错误");
+      return;
+    }
+    if (launchPot) {
+      if (d.launched) {
+        msg.className = "msg ok";
+        msg.textContent = "已拉起 PotPlayer 播放：" + d.playUrl;
+        toast("已拉起 PotPlayer");
+      } else {
+        msg.className = "msg err";
+        msg.textContent = "代理已生成，但启动 PotPlayer 失败：" + (d.launchError || "");
+      }
+    } else {
+      await navigator.clipboard.writeText(d.playUrl);
+      msg.className = "msg ok";
+      msg.textContent = "已复制代理地址：" + d.playUrl;
+      toast("已复制代理播放地址");
+    }
+  } catch (e) {
+    msg.className = "msg err";
+    msg.textContent = "请求异常: " + e.message;
+  }
+}
+
+async function inspectManualMedia() {
+  const url = document.getElementById("m3u8Url").value.trim();
+  const referer = document.getElementById("m3u8Ref").value.trim();
+  const proxy = document.getElementById("m3u8Proxy").checked;
+  const btn = document.getElementById("btnInspectM3u8");
+  const msg = document.getElementById("m3u8Msg");
+  const box = document.getElementById("m3u8Qualities");
+  if (!url) return toast("请输入 .m3u8 地址", true);
+  btn.disabled = true;
+  msg.className = "msg";
+  msg.textContent = "正在读取 M3U8 清单解析画质...";
+  box.innerHTML = "";
+  try {
+    const r = await fetch("/api/play-media", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, referer, proxy, openPotPlayer: false, inspect: true })
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) {
+      msg.className = "msg err";
+      msg.textContent = "解析失败: " + (d.error || "未知错误");
+      return;
+    }
+    if (d.inspectError) {
+      msg.className = "msg err";
+      msg.textContent = "读取上游失败：" + d.inspectError + "（可尝试切换「走本地代理」或填写正确的 Referer）";
+      return;
+    }
+    const qs = d.qualities || [];
+    if (qs.length === 0) {
+      msg.className = "msg ok";
+      msg.textContent = "该地址为单一画质流，可直接点击「PotPlayer 播放」：";
+      box.innerHTML = `
+        <div class="q-item">
+          <div>
+            <div class="q-name">默认流</div>
+            <div class="q-url" title="${escHtml(d.playUrl)}">${escHtml(d.playUrl)}</div>
+          </div>
+          <div class="row">
+            <button class="btn btn-green btn-sm" onclick="openInPot('${escHtml(d.playUrl)}')">▶ 播放</button>
+          </div>
+        </div>`;
+      return;
+    }
+    msg.className = "msg ok";
+    msg.textContent = `解析到 ${qs.length} 档清晰度：`;
+    box.innerHTML = qs.map((q) => `
+      <div class="q-item">
+        <div>
+          <div class="q-name">${escHtml(q.label)} <span style="color:var(--muted);font-weight:400">${escHtml(q.detail)}</span></div>
+          <div class="q-url" title="${escHtml(q.url)}">${escHtml(q.url)}</div>
+        </div>
+        <div class="row">
+          <button class="btn btn-green btn-sm" onclick="openInPot('${escHtml(q.url)}')">▶ 播放此画质</button>
+          <button class="btn btn-sm" onclick="navigator.clipboard.writeText('${escHtml(q.url)}').then(()=>toast('已复制代理地址'))">复制</button>
+        </div>
+      </div>`).join("");
+  } catch (e) {
+    msg.className = "msg err";
+    msg.textContent = "请求异常: " + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function addDetectedToFav() {
+  if (!currentDetect) return;
+  const name = currentDetect.author
+    ? `${currentDetect.author}${currentDetect.title ? " - " + currentDetect.title : ""}`
+    : (currentDetect.title || currentDetect.pageUrl);
+  await postFavorite(currentDetect.pageUrl, name);
+}
+
+// Bilibili Following Live
+async function loadBiliFollowing(refresh) {
+  const box = document.getElementById("biliFollowList");
+  const btn = document.getElementById("btnRefreshBiliFollow");
+  const cnt = document.getElementById("biliFollowCount");
+  if (!box) return;
+  if (refresh && btn) btn.disabled = true;
+  box.innerHTML = `<div class="msg">正在拉取 B站关注开播列表...</div>`;
+  try {
+    const url = "/api/bilibili/following" + (refresh ? "?refresh=1" : "");
+    const d = await fetch(url).then((r) => r.json());
+    if (!d.ok) {
+      if (cnt) cnt.textContent = "";
+      box.innerHTML = `<div class="msg err">${escHtml(d.error || "获取失败")}</div>`;
+      return;
+    }
+    const list = d.items || [];
+    if (cnt) cnt.textContent = list.length ? `(${list.length} 人直播中)` : "(当前无人开播)";
+    if (list.length === 0) {
+      box.innerHTML = `<div class="msg">你关注的 B站主播当前都没有开播。</div>`;
+      return;
+    }
+    box.innerHTML = list.map((f) => `
+      <div class="fav-item live">
+        <div class="fav-left">
+          <span class="dot live" title="直播中"></span>
+          <div>
+            <div class="fav-title">
+              <span class="plat-tag">${escHtml(f.area || "B站")}</span>
+              ${escHtml(f.author)}${f.title ? " - " + escHtml(f.title) : ""}
+              ${f.viewers ? `<span style="font-size:12px;margin-left:6px;color:var(--muted)">👁 ${escHtml(f.viewers)}</span>` : ""}
+            </div>
+            <div class="fav-url">${escHtml(f.url)}</div>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn btn-green btn-sm" onclick="openInPot('${escHtml(f.url)}')">▶ PotPlayer 观看</button>
+          <button class="btn btn-sm" onclick="postFavorite('${escHtml(f.url)}', '${escHtml(f.author)}')">⭐ 加入收藏</button>
+        </div>
+      </div>`).join("");
+  } catch (e) {
+    box.innerHTML = `<div class="msg err">拉取失败: ${escHtml(e.message)}</div>`;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+// Favorites
+async function loadFavorites(refresh) {
+  const box = document.getElementById("favList");
+  const btn = document.getElementById("btnRefreshFav");
+  if (refresh) btn.disabled = true;
+  box.innerHTML = `<div class="msg">正在加载收藏列表${refresh ? "并检测开播状态" : ""}...</div>`;
+  try {
+    const url = "/api/favorites?status=1" + (refresh ? "&refresh=1" : "");
+    const d = await fetch(url).then((r) => r.json());
+    const list = (d.favorites || []).slice().sort((a, b) => Number(Boolean(b.live)) - Number(Boolean(a.live)));
+    if (list.length === 0) {
+      box.innerHTML = `<div class="msg">还没有收藏任何直播间，在上方粘贴链接添加即可。</div>`;
+      return;
+    }
+    box.innerHTML = list.map((f) => `
+      <div class="fav-item ${f.live ? "live" : ""}">
+        <div class="fav-left">
+          <span class="dot ${f.live ? "live" : ""}" title="${f.live ? "直播中" : "未开播"}"></span>
+          <div>
+            <div class="fav-title">
+              ${f.platform ? `<span class="plat-tag">${escHtml(f.platform)}</span> ` : ""}
+              ${escHtml(f.author ? `${f.author}${f.title ? " · " + f.title : ""}` : f.name)}
+              <span style="font-size:12px;margin-left:6px;color:${f.live ? "var(--green)" : "var(--muted)"}">${f.live ? "直播中" : "未开播"}</span>
+            </div>
+            <div class="fav-url">${escHtml(f.url)}</div>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn btn-green btn-sm" onclick="openInPot('${escHtml(f.url)}')">▶ PotPlayer 观看</button>
+          <button class="btn btn-danger btn-sm" onclick="removeFavorite('${escHtml(f.id)}')">删除</button>
+        </div>
+      </div>`).join("");
+  } catch (e) {
+    box.innerHTML = `<div class="msg err">加载失败: ${escHtml(e.message)}</div>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function addFavorite() {
+  const url = document.getElementById("favUrl").value.trim();
+  const name = document.getElementById("favName").value.trim();
+  if (!url) return toast("请输入直播间链接", true);
+  const ok = await postFavorite(url, name);
+  if (ok) {
+    document.getElementById("favUrl").value = "";
+    document.getElementById("favName").value = "";
+    loadFavorites(false);
+  }
+}
+
+async function postFavorite(url, name) {
+  const r = await fetch("/api/favorites", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url, name })
+  });
+  const d = await r.json();
+  if (r.ok && d.ok) {
+    toast(d.duplicate ? "已在收藏列表中（已更新备注）" : "已加入收藏");
+    return true;
+  }
+  toast("添加失败: " + (d.error || ""), true);
+  return false;
+}
+
+async function removeFavorite(id) {
+  const r = await fetch("/api/favorites/" + encodeURIComponent(id), { method: "DELETE" }).then((x) => x.json());
+  if (r.ok) {
+    toast("已移除收藏");
+    loadFavorites(false);
+  }
+}
+
+// Settings
+function fillSettings(s) {
+  document.getElementById("setProxyEnabled").checked = Boolean(s.proxyEnabled);
+  document.getElementById("setProxy").value = s.proxy || "";
+  document.getElementById("setProxyDomains").value = (s.proxyDomains || []).join(", ");
+  document.getElementById("setPotPath").value = s.potplayerPath || "";
+}
+
+async function saveSettings() {
+  const payload = {
+    proxyEnabled: document.getElementById("setProxyEnabled").checked,
+    proxy: document.getElementById("setProxy").value.trim(),
+    proxyDomains: document.getElementById("setProxyDomains").value.split(/[,，\s]+/).map((s) => s.trim()).filter(Boolean),
+    potplayerPath: document.getElementById("setPotPath").value.trim()
+  };
+  const r = await fetch("/api/settings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  }).then((x) => x.json());
+  const msg = document.getElementById("settingsMsg");
+  if (r.ok) {
+    msg.className = "msg ok";
+    msg.textContent = "设置已保存并立即生效";
+    toast("设置已保存");
+    init();
+  } else {
+    msg.className = "msg err";
+    msg.textContent = "保存失败: " + (r.error || "");
+  }
+}
+
+function renderReloadButtons(platforms) {
+  document.getElementById("reloadBtns").innerHTML = platforms.map((p) =>
+    `<button class="btn btn-sm" onclick="reloadPlat('${escHtml(p.name)}')">重载 ${escHtml(p.label || p.name)} (v${escHtml(p.version)})</button>`
+  ).join("");
+}
+
+async function reloadPlat(name) {
+  const r = await fetch("/api/platform/reload/" + encodeURIComponent(name), { method: "POST" }).then((x) => x.json());
+  if (r.ok) toast(`已热重载 ${name} (v${r.version})`);
+  else toast("重载失败: " + (r.error || ""), true);
+}
+
+document.getElementById("detectUrl").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") doDetect();
+});
+
+init();
+</script>
+</body>
+</html>

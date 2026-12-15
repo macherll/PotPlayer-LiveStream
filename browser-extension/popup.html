@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>PotPlayer LiveStream 嗅探播放</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --card2: #1c222d;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --primary: #58a6ff;
+    --primary-bg: #1f6feb;
+    --green: #3fb950;
+    --red: #f85149;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 430px;
+    max-height: 580px;
+    overflow-y: auto;
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 12px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
+  .dot.ok { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .dot.err { background: var(--red); }
+  .link-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--primary);
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .link-btn:hover { border-color: var(--primary); }
+  .opts {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+  .opts label { display: flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .card.plat { border-color: #2ea04388; }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--card2);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--primary); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-green { background: #238636; border-color: #2ea043; color: #fff; }
+  .btn-primary { background: var(--primary-bg); border-color: var(--primary-bg); color: #fff; }
+  .btn-xs { padding: 3px 7px; font-size: 11px; }
+  .stream-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+  }
+  .stream-item:last-child { margin-bottom: 0; }
+  .s-top { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    background: #1f6feb33;
+    color: var(--primary);
+    border: 1px solid #1f6feb66;
+  }
+  .tag.m3u8 { background: #23863633; color: var(--green); border-color: #2ea04366; }
+  .s-name {
+    font-size: 12px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+  }
+  .s-url {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: Consolas, monospace;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-bottom: 7px;
+  }
+  .variants {
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .v-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    background: var(--card);
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+  .empty {
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+    padding: 18px 8px;
+  }
+  .warn {
+    background: #da363322;
+    border: 1px solid #f8514966;
+    color: #ff9c97;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    margin-bottom: 10px;
+    display: none;
+  }
+  .toast {
+    position: fixed;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #238636;
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    display: none;
+    z-index: 99;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .5);
+    white-space: nowrap;
+  }
+  .toast.show { display: block; }
+  .toast.err { background: #da3633; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="title">
+      <span class="dot" id="srvDot"></span>
+      <span>PotPlayer 嗅探播放</span>
+    </div>
+    <button class="link-btn" id="btnConsole">打开控制台</button>
+  </div>
+
+  <div class="warn" id="srvWarn">
+    本地服务未运行（http://localhost:3001）。请先双击项目里的 start-silent.vbs 启动后台服务。
+  </div>
+
+  <div class="opts">
+    <label title="海外站点勾选此项，通过本地 10808 代理转发视频流">
+      <input type="checkbox" id="chkProxy">
+      <span>走本地代理</span>
+    </label>
+    <label title="将浏览器当前请求的 Cookie 一并透传给视频服务器">
+      <input type="checkbox" id="chkCookie" checked>
+      <span>携带 Cookie</span>
+    </label>
+    <span style="color:var(--muted)" id="proxyHint"></span>
+  </div>
+
+  <div class="card plat" id="platCard" style="display:none">
+    <div class="card-head">
+      <span id="platTitle">当前页面是支持的直播/视频平台</span>
+    </div>
+    <div class="row">
+      <button class="btn btn-green" id="btnPlatPot">▶ PotPlayer 播放（支持切画质）</button>
+      <button class="btn" id="btnPlatFav">⭐ 收藏</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <span id="streamCount">当前页面捕获的视频流 (0)</span>
+      <button class="btn btn-xs" id="btnClear">清空列表</button>
+    </div>
+    <div id="streamList"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

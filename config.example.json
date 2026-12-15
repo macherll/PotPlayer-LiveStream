@@ -1,0 +1,45 @@
+{
+  "settings": {
+    "proxy": "http://127.0.0.1:10808",
+    "proxyEnabled": true,
+    "proxyDomains": [
+      "twitch.tv",
+      "ttvnw.net",
+      "jtvnw.net"
+    ],
+    "potplayerPath": ""
+  },
+  "platforms": {
+    "bilibili": {
+      "cookie": ""
+    },
+    "douyu": {
+      "cookie": ""
+    },
+    "huya": {
+      "cookie": ""
+    },
+    "douyin": {
+      "cookie": ""
+    },
+    "twitch": {
+      "cookie": ""
+    },
+    "acfun": {
+      "cookie": ""
+    },
+    "kuaishou": {
+      "cookie": ""
+    },
+    "yy": {
+      "cookie": ""
+    },
+    "cc": {
+      "cookie": ""
+    },
+    "huajiao": {
+      "cookie": ""
+    }
+  },
+  "favorites": []
+}

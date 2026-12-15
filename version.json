@@ -1,0 +1,4 @@
+﻿{
+  "version": "3.0.0",
+  "changes": "Refactored server & streaming proxy, upgraded Bilibili/Douyu/Huya/Douyin/Twitch/AcFun with quality switching, favorites UrlList, silent launcher, and fixed web console"
+}

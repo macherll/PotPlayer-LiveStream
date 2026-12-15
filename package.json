@@ -1,0 +1,14 @@
+﻿{
+  "name": "potplayer-livestream",
+  "version": "3.0.0",
+  "description": "PotPlayer multi-platform live stream server & plugin (Bilibili, Douyu, Huya, Douyin, Twitch, AcFun)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "https-proxy-agent": "^5.0.1",
+    "md5": "^2.3.0",
+    "qrcode": "^1.5.4"
+  }
+}
