@@ -767,7 +767,7 @@ async function inspectManualMedia() {
             <div class="q-url" title="${escHtml(d.playUrl)}">${escHtml(d.playUrl)}</div>
           </div>
           <div class="row">
-            <button class="btn btn-green btn-sm" onclick="openInPot('${escHtml(d.playUrl)}')">▶ 播放</button>
+            <button class="btn btn-green btn-sm" data-act="play" data-url="${escHtml(d.playUrl)}">▶ 播放</button>
           </div>
         </div>`;
       return;
@@ -781,8 +781,8 @@ async function inspectManualMedia() {
           <div class="q-url" title="${escHtml(q.url)}">${escHtml(q.url)}</div>
         </div>
         <div class="row">
-          <button class="btn btn-green btn-sm" onclick="openInPot('${escHtml(q.url)}')">▶ 播放此画质</button>
-          <button class="btn btn-sm" onclick="navigator.clipboard.writeText('${escHtml(q.url)}').then(()=>toast('已复制代理地址'))">复制</button>
+          <button class="btn btn-green btn-sm" data-act="play" data-url="${escHtml(q.url)}">▶ 播放此画质</button>
+          <button class="btn btn-sm" data-act="copy" data-url="${escHtml(q.url)}">复制</button>
         </div>
       </div>`).join("");
   } catch (e) {
@@ -837,8 +837,8 @@ async function loadBiliFollowing(refresh) {
           </div>
         </div>
         <div class="row">
-          <button class="btn btn-green btn-sm" onclick="openInPot('${escHtml(f.url)}')">▶ PotPlayer 观看</button>
-          <button class="btn btn-sm" onclick="postFavorite('${escHtml(f.url)}', '${escHtml(f.author)}')">⭐ 加入收藏</button>
+          <button class="btn btn-green btn-sm" data-act="play" data-url="${escHtml(f.url)}">▶ PotPlayer 观看</button>
+          <button class="btn btn-sm" data-act="fav" data-url="${escHtml(f.url)}" data-name="${escHtml(f.author)}">⭐ 加入收藏</button>
         </div>
       </div>`).join("");
   } catch (e) {
@@ -876,8 +876,8 @@ async function loadFavorites(refresh) {
           </div>
         </div>
         <div class="row">
-          <button class="btn btn-green btn-sm" onclick="openInPot('${escHtml(f.url)}')">▶ PotPlayer 观看</button>
-          <button class="btn btn-danger btn-sm" onclick="removeFavorite('${escHtml(f.id)}')">删除</button>
+          <button class="btn btn-green btn-sm" data-act="play" data-url="${escHtml(f.url)}">▶ PotPlayer 观看</button>
+          <button class="btn btn-danger btn-sm" data-act="remove" data-id="${escHtml(f.id)}">删除</button>
         </div>
       </div>`).join("");
   } catch (e) {
@@ -956,7 +956,7 @@ async function saveSettings() {
 
 function renderReloadButtons(platforms) {
   document.getElementById("reloadBtns").innerHTML = platforms.map((p) =>
-    `<button class="btn btn-sm" onclick="reloadPlat('${escHtml(p.name)}')">重载 ${escHtml(p.label || p.name)} (v${escHtml(p.version)})</button>`
+    `<button class="btn btn-sm" data-plat="${escHtml(p.name)}">重载 ${escHtml(p.label || p.name)} (v${escHtml(p.version)})</button>`
   ).join("");
 }
 
@@ -965,6 +965,40 @@ async function reloadPlat(name) {
   if (r.ok) toast(`已热重载 ${name} (v${r.version})`);
   else toast("重载失败: " + (r.error || ""), true);
 }
+
+// Delegated event listeners (avoid inline JS string interpolation / XSS issues)
+document.getElementById("m3u8Qualities").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-act]");
+  if (!btn) return;
+  const url = btn.getAttribute("data-url") || "";
+  if (btn.getAttribute("data-act") === "play") openInPot(url);
+  else if (btn.getAttribute("data-act") === "copy") {
+    navigator.clipboard.writeText(url).then(() => toast("已复制代理地址")).catch(() => toast("复制失败", true));
+  }
+});
+
+document.getElementById("biliFollowList").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-act]");
+  if (!btn) return;
+  const act = btn.getAttribute("data-act");
+  const url = btn.getAttribute("data-url") || "";
+  if (act === "play") openInPot(url);
+  else if (act === "fav") postFavorite(url, btn.getAttribute("data-name") || "");
+});
+
+document.getElementById("favList").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-act]");
+  if (!btn) return;
+  const act = btn.getAttribute("data-act");
+  if (act === "play") openInPot(btn.getAttribute("data-url") || "");
+  else if (act === "remove") removeFavorite(btn.getAttribute("data-id") || "");
+});
+
+document.getElementById("reloadBtns").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-plat]");
+  if (!btn) return;
+  reloadPlat(btn.getAttribute("data-plat") || "");
+});
 
 document.getElementById("detectUrl").addEventListener("keydown", (e) => {
   if (e.key === "Enter") doDetect();

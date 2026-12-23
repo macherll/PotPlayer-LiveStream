@@ -10,7 +10,7 @@ if %errorlevel% neq 0 (
 )
 
 echo ============================================
-echo   PotPlayer LiveStream Plugin Installer v3.0
+echo   PotPlayer LiveStream Plugin Installer v3.1
 echo ============================================
 echo.
 
@@ -35,16 +35,23 @@ if not exist "node_modules" (
 )
 
 set "POTPLAYER_DIR="
-if exist "C:\Program Files\DAUM\PotPlayer" set "POTPLAYER_DIR=C:\Program Files\DAUM\PotPlayer"
-if exist "C:\Program Files (x86)\DAUM\PotPlayer" set "POTPLAYER_DIR=C:\Program Files (x86)\DAUM\PotPlayer"
-if exist "D:\Program Files\DAUM\PotPlayer" set "POTPLAYER_DIR=D:\Program Files\DAUM\PotPlayer"
-if exist "D:\DAUM\PotPlayer" set "POTPLAYER_DIR=D:\DAUM\PotPlayer"
-if exist "E:\Program Files\DAUM\PotPlayer" set "POTPLAYER_DIR=E:\Program Files\DAUM\PotPlayer"
-if exist "F:\Program Files\DAUM\PotPlayer" set "POTPLAYER_DIR=F:\Program Files\DAUM\PotPlayer"
-if exist "C:\Program Files\PotPlayer" set "POTPLAYER_DIR=C:\Program Files\PotPlayer"
-if exist "D:\PotPlayer" set "POTPLAYER_DIR=D:\PotPlayer"
 
-if "%POTPLAYER_DIR%"=="" (
+:: 1. Detect PotPlayer installation directory from Windows Registry first
+for /f "usebackq delims=" %%p in (`powershell -NoProfile -Command "$keys = @('HKCU:\Software\DAUM\PotPlayer64','HKCU:\Software\DAUM\PotPlayer','HKLM:\SOFTWARE\DAUM\PotPlayer64','HKLM:\SOFTWARE\DAUM\PotPlayer','HKLM:\SOFTWARE\WOW6432Node\DAUM\PotPlayer'); foreach ($k in $keys) { if (Test-Path $k) { $props = Get-ItemProperty $k -ErrorAction SilentlyContinue; foreach ($name in @('ProgramPath','InstallPath')) { $v = $props.$name; if ($v) { $dir = if ($v -match '\.exe$') { Split-Path -Parent $v } else { $v }; if ($dir -and (Test-Path $dir)) { Write-Output $dir; exit 0 } } } } }"`) do (
+  if not defined POTPLAYER_DIR set "POTPLAYER_DIR=%%p"
+)
+
+:: 2. Fallback to common disk paths (first match wins)
+if not defined POTPLAYER_DIR if exist "C:\Program Files\DAUM\PotPlayer" set "POTPLAYER_DIR=C:\Program Files\DAUM\PotPlayer"
+if not defined POTPLAYER_DIR if exist "C:\Program Files (x86)\DAUM\PotPlayer" set "POTPLAYER_DIR=C:\Program Files (x86)\DAUM\PotPlayer"
+if not defined POTPLAYER_DIR if exist "D:\Program Files\DAUM\PotPlayer" set "POTPLAYER_DIR=D:\Program Files\DAUM\PotPlayer"
+if not defined POTPLAYER_DIR if exist "D:\DAUM\PotPlayer" set "POTPLAYER_DIR=D:\DAUM\PotPlayer"
+if not defined POTPLAYER_DIR if exist "E:\Program Files\DAUM\PotPlayer" set "POTPLAYER_DIR=E:\Program Files\DAUM\PotPlayer"
+if not defined POTPLAYER_DIR if exist "F:\Program Files\DAUM\PotPlayer" set "POTPLAYER_DIR=F:\Program Files\DAUM\PotPlayer"
+if not defined POTPLAYER_DIR if exist "C:\Program Files\PotPlayer" set "POTPLAYER_DIR=C:\Program Files\PotPlayer"
+if not defined POTPLAYER_DIR if exist "D:\PotPlayer" set "POTPLAYER_DIR=D:\PotPlayer"
+
+if not defined POTPLAYER_DIR (
   echo [!] PotPlayer folder not auto-detected.
   set /p "POTPLAYER_DIR=Enter PotPlayer install path: "
 )
@@ -77,6 +84,6 @@ echo.
 echo Next steps:
 echo   1. Restart PotPlayer
 echo   2. Open a live stream URL (Ctrl+U) and press Alt+V to switch quality
-echo   3. Web console: http://localhost:3001/login
+echo   3. Web console: http://127.0.0.1:3001/login
 echo.
 pause

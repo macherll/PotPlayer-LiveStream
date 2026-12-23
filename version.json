@@ -1,4 +1,4 @@
 ﻿{
-  "version": "3.0.0",
-  "changes": "Refactored server & streaming proxy, upgraded Bilibili/Douyu/Huya/Douyin/Twitch/AcFun with quality switching, favorites UrlList, silent launcher, and fixed web console"
+  "version": "3.1.0",
+  "changes": "Hardened local API security (CORS/Origin/Host/SSRF/PotPlayer path validation), modularized server into lib/*, cached HTTP proxy agents, fixed streamProxyRace & MV3 extension race conditions, improved Bilibili quality discovery & Huajiao URL matching, enhanced install.bat registry detection, and added automated test suite"
 }

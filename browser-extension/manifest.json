@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PotPlayer LiveStream 嗅探播放",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "自动嗅探网页中的 M3U8/MP4/FLV 视频流与支持的直播间，一键发送到本地 PotPlayer 代理播放",
   "permissions": [
     "webRequest",

@@ -46,12 +46,12 @@ module.exports = {
       const jsCode = encJson && encJson.data && encJson.data[`room${realRid}`];
       if (!jsCode) throw new Error("斗鱼签名脚本获取失败");
       const tt = Math.floor(Date.now() / 1000);
-      const sandbox = {
+      const sandbox = Object.assign(Object.create(null), {
         CryptoJS: {
           MD5: (s) => ({ toString: () => md5(s) }),
         },
-      };
-      vm.runInNewContext(jsCode, sandbox, { timeout: 2000 });
+      });
+      vm.runInNewContext(String(jsCode), sandbox, { timeout: 2000 });
       if (typeof sandbox.ub98484234 !== "function") {
         throw new Error("斗鱼签名函数解析失败");
       }

@@ -1,6 +1,6 @@
 "use strict";
 
-const SERVER = "http://localhost:3001";
+const SERVER = "http://127.0.0.1:3001";
 
 const SUPPORTED_PLATFORMS = [
   { name: "B站", re: /(live\.bilibili\.com|bilibili\.com\/video|b23\.tv)/i },
@@ -62,9 +62,11 @@ function formatSize(bytes) {
 function streamRank(item) {
   let s = item.type === "m3u8" ? 100 : item.type === "flv" ? 60 : 30;
   const u = String(item.url || "").toLowerCase();
-  if (item.type === "m3u8" && (u.includes("playlist.m3u8") || u.includes("master.m3u8") || u.includes("index.m3u8"))) {
+  if (u.includes("playlist.m3u8") || u.includes("master.m3u8") || u.includes("index.m3u8")) {
     s += 25;
   }
+  if (/1080|2160|4k|uhd|origin/i.test(u)) s += 10;
+  if (/preview|thumb|trailer|ad[s_/-]/i.test(u)) s -= 40;
   return s;
 }
 

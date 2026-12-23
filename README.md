@@ -1,4 +1,4 @@
-﻿# PotPlayer LiveStream v3.0
+﻿# PotPlayer LiveStream v3.1
 
 一款基于 **Node.js 本地服务 + PotPlayer 插件 + Chrome/Edge 浏览器嗅探扩展** 的多平台直播与网页视频播放工具，让你用 **PotPlayer** 流畅观看各大直播平台与任意网页的 `M3U8` / `MP4` / `FLV` 视频流。
 
@@ -103,11 +103,17 @@ npm install
 
 ```text
 PotPlayer-LiveStream/
-├── server.js                    # 本地 HTTP 服务与流媒体反代核心 (端口 3001)
+├── server.js                    # 本地 HTTP 服务入口与路由编排 (端口 3001)
 ├── login.html                   # Web 控制台界面
 ├── config.json                  # 本地配置文件（Cookie、代理、收藏夹，自动生成）
 ├── lib/
-│   └── http.js                  # 统一 HTTP 请求、代理转发与 M3U8 重写库
+│   ├── http.js                  # 统一 HTTP 请求、代理连接缓存、多 CDN 竞速与 M3U8 重写
+│   ├── config.js                # 配置文件读写、迁移与 PotPlayer 路径校验
+│   ├── security.js              # 本机 Host/Origin/CORS 与上游 URL 安全校验
+│   ├── mediaSession.js          # 通用媒体代理会话与 Master M3U8 画质解析
+│   ├── biliAuth.js              # B站 Web/TV 双通道扫码登录
+│   ├── favorites.js             # 收藏夹开播状态与 B站关注 SWR 缓存
+│   └── logger.js                # 带自动裁剪的日志记录器
 ├── platforms/
 │   ├── index.js                 # 平台模块加载、短链展开与路由
 │   ├── bilibili.js              # B站直播 / 视频解析
@@ -118,15 +124,16 @@ PotPlayer-LiveStream/
 │   ├── acfun.js                 # AcFun 直播 / 点播解析
 │   └── kuaishou.js / yy.js / cc.js / huajiao.js
 ├── PotPlayer/
-│   ├── PlayParse/MediaPlayParse - LiveStream.as   # PotPlayer 解析插件 (v3.0)
-│   └── UrlList/MediaUrlList - LiveStream.as       # PotPlayer 网址列表插件 (v3.0)
+│   ├── PlayParse/MediaPlayParse - LiveStream.as   # PotPlayer 解析插件
+│   └── UrlList/MediaUrlList - LiveStream.as       # PotPlayer 网址列表插件
 ├── browser-extension/           # Chrome / Edge 嗅探播放扩展 (Manifest V3)
 │   ├── manifest.json
 │   ├── background.js
 │   ├── popup.html
 │   ├── popup.js
 │   └── icons/
-├── install.bat                  # 一键安装 PotPlayer 插件（自动请求管理员权限）
+├── test/                        # Node 内置自动化测试 (npm test)
+├── install.bat                  # 一键安装 PotPlayer 插件（注册表自动识别 + 管理员提权）
 ├── start-silent.vbs             # 无黑框静默启动后台服务
 ├── start-server.bat             # 前台启动后台服务（带控制台日志）
 ├── stop-server.bat              # 停止 3001 端口后台服务

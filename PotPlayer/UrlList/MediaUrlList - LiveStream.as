@@ -40,7 +40,7 @@ array<dictionary> GetUrlList(string Category, string Extra, string PathToken, st
 	string res = httpGet(reqUrl);
 	if (res.empty()) {
 		dictionary tip;
-		tip["title"] = "[提示] 请先启动 LiveStream 本地服务 (PotPlayerLauncher.exe)";
+		tip["title"] = "[提示] 请先启动 LiveStream 本地服务 (start-silent.vbs / start-server.bat)";
 		tip["url"] = SERVER + "/login";
 		ret.insertLast(tip);
 		return ret;
